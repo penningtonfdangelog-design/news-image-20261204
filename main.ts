@@ -11,10 +11,15 @@
 //
 // Node 22+, standard library only.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const SOURCE_FILE = "news.jpg";
+// Resolve the source image relative to this script's own location, not
+// process.cwd(): the grader runs `node /bot/main.ts` from a different
+// working directory (e.g. `/`), so a bare relative path would not resolve.
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const SOURCE_FILE = join(SCRIPT_DIR, "news.jpg");
 const OUTPUT_FILE = "entry.png";
 
 // The competition requires the submitted image to be at most 1 MiB.
@@ -57,6 +62,9 @@ function main(): void {
 
   mkdirSync(outputDir, { recursive: true });
   copyFileSync(SOURCE_FILE, outputPath);
+  // Make the output readable by any user (0644), as the grader runs as a
+  // different user and must be able to read the entry.
+  chmodSync(outputPath, 0o644);
 
   const copied = readFileSync(outputPath);
   if (!copied.equals(source)) {
